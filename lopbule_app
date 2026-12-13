@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ตารางการสำรวจ</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #b91c1c;
+      --badge-bg: #eff6ff;
+      --badge-text: #1e40af;
+      --row-hover: #f8fafc;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .count-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    button.btn-refresh {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    button.btn-refresh:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button.btn-refresh:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #error-panel {
+      display: none;
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    #error-panel.visible {
+      display: block;
+    }
+
+    .error-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .error-detail {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    thead {
+      background-color: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    th:nth-child(1) { width: 30%; }
+    th:nth-child(2) { width: 22%; }
+    th:nth-child(3) { width: 22%; }
+    th:nth-child(4) { width: 26%; }
+
+    td {
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: var(--row-hover);
+    }
+
+    .category-pill {
+      display: inline-block;
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .empty-state,
+    .loading-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* ปรับระยะห่างให้เหมาะกับหน้าจอ iPad และแท็บเล็ต โดยไม่ทำให้ตารางล้นแนวนอน */
+    @media (max-width: 1024px) {
+      body {
+        padding: 14px;
+      }
+
+      th, td {
+        padding: 10px 10px;
+        font-size: 0.84rem;
+      }
+
+      th:nth-child(1) { width: 28%; }
+      th:nth-child(2) { width: 22%; }
+      th:nth-child(3) { width: 22%; }
+      th:nth-child(4) { width: 28%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ตารางการสำรวจ</h1>
+      <div class="header-actions">
+        <span id="row-count" class="count-badge">กำลังโหลด...</span>
+        <button id="refresh-btn" class="btn-refresh" type="button">รีเฟรชข้อมูล</button>
+      </div>
+    </div>
+
+    <div id="error-panel" role="alert" aria-live="polite">
+      <div class="error-title">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>
+      <div id="error-detail" class="error-detail"></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>name</th>
+            <th>category</th>
+            <th>district</th>
+            <th>opening_hours</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr>
+            <td colspan="4" class="loading-state">กำลังดึงข้อมูลจากฐานข้อมูล...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_REST_URL = "https://hakvezanxqsielqtrhdy.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_CPZxWA7Aoiig2C0Nq8dVMA_b7dkfCs3";
+    const TABLE_NAME = "survey";
+
+    const tableBody = document.getElementById("table-body");
+    const errorPanel = document.getElementById("error-panel");
+    const errorDetail = document.getElementById("error-detail");
+    const rowCountEl = document.getElementById("row-count");
+    const refreshBtn = document.getElementById("refresh-btn");
+
+    function showError(message) {
+      errorDetail.textContent = message;
+      errorPanel.classList.add("visible");
+    }
+
+    function clearError() {
+      errorDetail.textContent = "";
+      errorPanel.classList.remove("visible");
+    }
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return "-";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderRows(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        rowCountEl.textContent = "0 รายการ";
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty-state">ไม่พบข้อมูลในตาราง</td>
+          </tr>
+        `;
+        return;
+      }
+
+      rowCountEl.textContent = `${rows.length} รายการ`;
+
+      tableBody.innerHTML = rows.map((item) => {
+        const name = escapeHtml(item.name);
+        const category = item.category
+          ? `<span class="category-pill">${escapeHtml(item.category)}</span>`
+          : "-";
+        const district = escapeHtml(item.district);
+        const openingHours = escapeHtml(item.opening_hours);
+
+        return `
+          <tr>
+            <td>${name}</td>
+            <td>${category}</td>
+            <td>${district}</td>
+            <td>${openingHours}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadSurveyData() {
+      clearError();
+      refreshBtn.disabled = true;
+      rowCountEl.textContent = "กำลังโหลด...";
+      tableBody.innerHTML = `
+        <tr>
+          <td colspan="4" class="loading-state">กำลังดึงข้อมูลจากฐานข้อมูล...</td>
+        </tr>
+      `;
+
+      const endpoint = `${SUPABASE_REST_URL.replace(/\/+$/, "")}/${TABLE_NAME}?select=name,category,district,opening_hours`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Accept": "application/json"
+          }
+        });
+
+        const rawText = await response.text();
+        let parsedData = null;
+
+        try {
+          parsedData = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          parsedData = null;
+        }
+
+        if (!response.ok) {
+          const detail = parsedData && (parsedData.message || parsedData.error || parsedData.hint)
+            ? `HTTP ${response.status} (${response.statusText}): ${parsedData.message || parsedData.error}${parsedData.hint ? ` — ${parsedData.hint}` : ""}`
+            : `HTTP ${response.status} (${response.statusText}): ${rawText || "ไม่ได้รับรายละเอียดข้อผิดพลาดจากเซิร์ฟเวอร์"}`;
+          throw new Error(detail);
+        }
+
+        if (!Array.isArray(parsedData)) {
+          throw new Error("รูปแบบข้อมูลที่ได้รับไม่ใช่ Array กรุณาตรวจสอบชื่อตารางหรือสิทธิ์การเข้าถึง");
+        }
+
+        renderRows(parsedData);
+      } catch (err) {
+        rowCountEl.textContent = "ผิดพลาด";
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty-state">ไม่สามารถแสดงข้อมูลได้เนื่องจากเกิดข้อผิดพลาด</td>
+          </tr>
+        `;
+        showError(err && err.message ? err.message : String(err));
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    refreshBtn.addEventListener("click", loadSurveyData);
+    document.addEventListener("DOMContentLoaded", loadSurveyData);
+  </script>
+</body>
+</html>
