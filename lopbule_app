@@ -188,7 +188,6 @@
       font-size: 0.95rem;
     }
 
-    /* ปรับระยะห่างให้เหมาะกับหน้าจอ iPad และแท็บเล็ต โดยไม่ทำให้ตารางล้นแนวนอน */
     @media (max-width: 1024px) {
       body {
         padding: 14px;
@@ -243,7 +242,7 @@
   <script>
     const SUPABASE_REST_URL = "https://hakvezanxqsielqtrhdy.supabase.co/rest/v1/";
     const SUPABASE_ANON_KEY = "sb_publishable_CPZxWA7Aoiig2C0Nq8dVMA_b7dkfCs3";
-    const TABLE_NAME = "survey";
+    const TABLE_NAME = "lopburi_places";
 
     const tableBody = document.getElementById("table-body");
     const errorPanel = document.getElementById("error-panel");
